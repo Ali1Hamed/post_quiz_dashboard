@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحليل الاختبار البعدي – البرمجة والذكاء الاصطناعي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0b1120; --surface: #111827; --surface2: #1a2236; --border: #1e2d45;
+    --accent: #10b981; --accent2: #34d399; --accent3: #6ee7b7;
+    --green: #22c55e; --yellow: #f59e0b; --red: #ef4444;
+    --text: #f1f5f9; --text-muted: #64748b; --text-sub: #94a3b8;
+    --radius: 16px; --radius-sm: 10px;
+  }
+  body { font-family: 'Cairo', 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; direction: rtl; }
+  
+  .header {
+    background: linear-gradient(135deg, #001a0f 0%, #0b1120 40%, #001a33 100%);
+    border-bottom: 1px solid var(--border); padding: 30px 40px;
+    position: relative; overflow: hidden;
+  }
+  .header::before {
+    content: ''; position: absolute; top: -60px; right: -80px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(16,185,129,0.2) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-inner { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .header-title-group h1 {
+    font-size: 26px; font-weight: 900;
+    background: linear-gradient(135deg, #fff 30%, #6ee7b7);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.3;
+  }
+  .header-title-group p { color: var(--text-sub); font-size: 14px; margin-top: 6px; }
+  .header-badge {
+    background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 50px; padding: 8px 20px; color: #6ee7b7; font-size: 13px; font-weight: 700;
+  }
+  .improvement-badge {
+    background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4);
+    border-radius: 50px; padding: 10px 22px; color: #22c55e; font-size: 16px; font-weight: 900;
+  }
+  
+  .main { max-width: 1300px; margin: 0 auto; padding: 32px 24px; }
+  .section-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--accent2); margin-bottom: 14px; }
+  
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; position: relative; overflow: hidden;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .kpi-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; right: 0; width: 80px; height: 80px;
+    background: radial-gradient(circle, var(--kpi-color, rgba(16,185,129,0.2)) 0%, transparent 70%); border-radius: 50%;
+  }
+  .kpi-icon { font-size: 28px; margin-bottom: 12px; }
+  .kpi-value { font-size: 36px; font-weight: 900; color: var(--kpi-color, var(--accent)); line-height: 1; margin-bottom: 4px; }
+  .kpi-label { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  
+  .compare-banner {
+    background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(99,102,241,0.08));
+    border: 1px solid rgba(16,185,129,0.3); border-radius: var(--radius);
+    padding: 20px 28px; margin-bottom: 28px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  }
+  .compare-item { text-align: center; }
+  .compare-value { font-size: 32px; font-weight: 900; }
+  .compare-label { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
+  
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+  .card-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+  
+  .dist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .dist-card { border-radius: var(--radius-sm); padding: 20px 16px; text-align: center; }
+  .dist-card.excellent { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); }
+  .dist-card.good { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); }
+  .dist-card.weak { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); }
+  .dist-pct { font-size: 42px; font-weight: 900; line-height: 1; }
+  .dist-card.excellent .dist-pct { color: #22c55e; }
+  .dist-card.good .dist-pct { color: #f59e0b; }
+  .dist-card.weak .dist-pct { color: #ef4444; }
+  .dist-label { font-size: 14px; font-weight: 700; margin-top: 6px; }
+  .dist-range { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .dist-count { font-size: 12px; margin-top: 8px; color: var(--text-sub); }
+  
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .chart-card-full { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+  .chart-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th { background: var(--surface2); color: var(--text-sub); font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); }
+  tbody tr { border-bottom: 1px solid rgba(30,45,69,0.5); transition: background 0.15s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 12px 14px; vertical-align: middle; }
+  .rank { color: var(--text-muted); font-weight: 700; font-size: 13px; width: 40px; }
+  .name { font-weight: 600; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score-cell { min-width: 200px; }
+  .score-bar-wrap { position: relative; background: var(--surface2); border-radius: 50px; height: 24px; overflow: hidden; display: flex; align-items: center; }
+  .score-bar { position: absolute; top: 0; right: 0; height: 100%; border-radius: 50px; }
+  .row-excellent .score-bar { background: linear-gradient(90deg, #16a34a, #22c55e); }
+  .row-good .score-bar { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .row-weak .score-bar { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+  .score-label { position: relative; z-index: 1; font-size: 12px; font-weight: 700; color: #fff; padding: 0 10px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 50px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge-excellent { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+  .badge-good { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+  .badge-weak { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+  
+  .glow-line { height: 3px; background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7); border-radius: 3px; margin-bottom: 24px; opacity: 0.6; }
+  .footer { text-align: center; padding: 24px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 20px; }
+  
+  @media (max-width: 768px) {
+    .charts-grid { grid-template-columns: 1fr; }
+    .dist-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-title-group">
+      <h1>🎓 تحليل الاختبار البعدي</h1>
+      <p>تقييم المعرفة الأساسية في البرمجة، Scratch، Python، والذكاء الاصطناعي</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <div class="header-badge">📅 أكتوبر 2025</div>
+      <div class="header-badge">👥 27 طالب</div>
+      <div class="improvement-badge">▲ 14.9% تحسن</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="glow-line"></div>
+
+  <!-- COMPARISON BANNER -->
+  <div class="section-label">📊 مقارنة القبلي والبعدي</div>
+  <div class="compare-banner">
+    <div class="compare-item">
+      <div class="compare-value" style="color:#94a3b8;">72.4%</div>
+      <div class="compare-label">متوسط الاختبار القبلي</div>
+    </div>
+    <div style="font-size:36px; color:var(--text-muted);">→</div>
+    <div class="compare-item">
+      <div class="compare-value" style="color:#10b981;">87.3%</div>
+      <div class="compare-label">متوسط الاختبار البعدي</div>
+    </div>
+    <div style="height:60px; width:1px; background:var(--border);"></div>
+    <div class="compare-item">
+      <div class="compare-value" style="color:#22c55e;">▲ 14.9%</div>
+      <div class="compare-label">نسبة التحسن</div>
+    </div>
+    <div style="height:60px; width:1px; background:var(--border);"></div>
+    <div class="compare-item">
+      <div class="compare-value" style="color:#94a3b8;">24</div>
+      <div class="compare-label">طلاب القبلي</div>
+    </div>
+    <div class="compare-item">
+      <div class="compare-value" style="color:#10b981;">27</div>
+      <div class="compare-label">طلاب البعدي</div>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="section-label">📈 المؤشرات الرئيسية – الاختبار البعدي</div>
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kpi-color: #10b981;">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-value">27</div>
+      <div class="kpi-label">إجمالي الطلاب</div>
+      <div class="kpi-sub">المشاركون في الاختبار البعدي</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #34d399;">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-value">87.3%</div>
+      <div class="kpi-label">متوسط الدرجات</div>
+      <div class="kpi-sub">كان 72.4% في القبلي</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #22c55e;">
+      <div class="kpi-icon">🏆</div>
+      <div class="kpi-value">100.0%</div>
+      <div class="kpi-label">أعلى درجة</div>
+      <div class="kpi-sub">أفضل أداء في الاختبار البعدي</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #ef4444;">
+      <div class="kpi-icon">📉</div>
+      <div class="kpi-value">47.4%</div>
+      <div class="kpi-label">أقل درجة</div>
+      <div class="kpi-sub">كان 31.6% في القبلي</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #22c55e;">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-value">21</div>
+      <div class="kpi-label">مستوى ممتاز</div>
+      <div class="kpi-sub">80% فأكثر · كان 6 في القبلي</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #f59e0b;">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-value">5</div>
+      <div class="kpi-label">مستوى جيد</div>
+      <div class="kpi-sub">50% - 79% · كان 16 في القبلي</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #ef4444;">
+      <div class="kpi-icon">⚠️</div>
+      <div class="kpi-value">1</div>
+      <div class="kpi-label">يحتاج تطوير</div>
+      <div class="kpi-sub">أقل من 50% · كان 2 في القبلي</div>
+    </div>
+  </div>
+
+  <!-- DISTRIBUTION -->
+  <div class="section-label">🎯 توزيع مستويات الطلاب – البعدي</div>
+  <div class="dist-grid">
+    <div class="dist-card excellent">
+      <div class="dist-pct">21</div>
+      <div class="dist-label">⭐ ممتاز</div>
+      <div class="dist-range">80% – 100%</div>
+      <div class="dist-count">77.8% من الطلاب</div>
+    </div>
+    <div class="dist-card good">
+      <div class="dist-pct">5</div>
+      <div class="dist-label">✅ جيد</div>
+      <div class="dist-range">50% – 79%</div>
+      <div class="dist-count">18.5% من الطلاب</div>
+    </div>
+    <div class="dist-card weak">
+      <div class="dist-pct">1</div>
+      <div class="dist-label">⚠️ ضعيف</div>
+      <div class="dist-range">أقل من 50%</div>
+      <div class="dist-count">3.7% من الطلاب</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">📊 توزيع الدرجات (بالشرائح)</div>
+      <canvas id="chartDist" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🍩 توزيع المستويات</div>
+      <canvas id="chartDonut" height="220"></canvas>
+    </div>
+  </div>
+  
+  <!-- STUDENT SCORES -->
+  <div class="chart-card-full">
+    <div class="chart-title">📈 درجات الطلاب مرتبة تنازلياً</div>
+    <canvas id="chartStudents" height="100"></canvas>
+  </div>
+
+  <!-- COMPARISON CHART -->
+  <div class="chart-card-full">
+    <div class="chart-title">🔄 مقارنة نسبة الإجابات الصحيحة لكل سؤال (قبلي vs بعدي)</div>
+    <canvas id="chartCompare" height="120"></canvas>
+  </div>
+
+  <!-- STUDENT TABLE -->
+  <div class="section-label">👤 تفاصيل درجات الطلاب – البعدي</div>
+  <div class="card">
+    <div class="card-title"><span>📋</span> جدول الدرجات التفصيلي (27 طالب)</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>اسم الطالب</th><th>الدرجة (من 19)</th><th>المستوى</th></tr>
+        </thead>
+        <tbody>
+        <tr class="row-excellent">
+            <td class="rank">#1</td>
+            <td class="name">علا خميس عبدالقوى</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#2</td>
+            <td class="name">دينا علاء محمود</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#3</td>
+            <td class="name">ايمان عبدالرسول محمد</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#4</td>
+            <td class="name">اسراء فتحى احمد حمدان</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#5</td>
+            <td class="name">حسناء محمد عبدالله</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#6</td>
+            <td class="name">أميمة محمود عبدالعزيز</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#7</td>
+            <td class="name">.</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#8</td>
+            <td class="name">.</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:100.0%"></div>
+                    <span class="score-label">19/19 (100.0%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#9</td>
+            <td class="name">جهاد جمال محمد عبدالله</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#10</td>
+            <td class="name">ايمان صلاح</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#11</td>
+            <td class="name">هيام ثابت محمود</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#12</td>
+            <td class="name">غاده جابر عبد الرحيم حسين</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#13</td>
+            <td class="name">فاطمة محمد احمد</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#14</td>
+            <td class="name">يسرا رمضان محمد</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#15</td>
+            <td class="name">منال فتحي احمد حمدان</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:94.7%"></div>
+                    <span class="score-label">18/19 (94.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#16</td>
+            <td class="name">اسماء سيد محمد</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:89.5%"></div>
+                    <span class="score-label">17/19 (89.5%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#17</td>
+            <td class="name">اسماء عبدالرحيم حسنين</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:89.5%"></div>
+                    <span class="score-label">17/19 (89.5%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#18</td>
+            <td class="name">اسلام بكار</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:84.2%"></div>
+                    <span class="score-label">16/19 (84.2%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#19</td>
+            <td class="name">هدي محمد علي</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:84.2%"></div>
+                    <span class="score-label">16/19 (84.2%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#20</td>
+            <td class="name">فاطمه حمدى ناجى</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:84.2%"></div>
+                    <span class="score-label">16/19 (84.2%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-excellent">
+            <td class="rank">#21</td>
+            <td class="name">دينا عادل حسن</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:84.2%"></div>
+                    <span class="score-label">16/19 (84.2%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-excellent">ممتاز</span></td>
+        </tr>
+        <tr class="row-good">
+            <td class="rank">#22</td>
+            <td class="name">عفاف محمد عبد الموجود مصطفى</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:73.7%"></div>
+                    <span class="score-label">14/19 (73.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-good">جيد</span></td>
+        </tr>
+        <tr class="row-good">
+            <td class="rank">#23</td>
+            <td class="name">صفاء سليمان</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:73.7%"></div>
+                    <span class="score-label">14/19 (73.7%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-good">جيد</span></td>
+        </tr>
+        <tr class="row-good">
+            <td class="rank">#24</td>
+            <td class="name">فهده عبدالناصر</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:68.4%"></div>
+                    <span class="score-label">13/19 (68.4%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-good">جيد</span></td>
+        </tr>
+        <tr class="row-good">
+            <td class="rank">#25</td>
+            <td class="name">هدي صلاح حمدان</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:63.2%"></div>
+                    <span class="score-label">12/19 (63.2%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-good">جيد</span></td>
+        </tr>
+        <tr class="row-good">
+            <td class="rank">#26</td>
+            <td class="name">زينب عبدالحكم محمد على</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:52.6%"></div>
+                    <span class="score-label">10/19 (52.6%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-good">جيد</span></td>
+        </tr>
+        <tr class="row-weak">
+            <td class="rank">#27</td>
+            <td class="name">إيمان عطيه على</td>
+            <td class="score-cell">
+                <div class="score-bar-wrap">
+                    <div class="score-bar" style="width:47.4%"></div>
+                    <span class="score-label">9/19 (47.4%)</span>
+                </div>
+            </td>
+            <td><span class="badge badge-weak">ضعيف</span></td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- QUESTION TABLE -->
+  <div class="card">
+    <div class="card-title"><span>❓</span> تحليل الأسئلة – مقارنة القبلي والبعدي</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>السؤال</th>
+            <th>نسبة البعدي</th>
+            <th>%</th>
+            <th>العدد</th>
+            <th>التغير</th>
+          </tr>
+        </thead>
+        <tbody>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q1: تعريف البرنامج (Software)</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:92.6%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">92.6%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">25/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 5.1%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q2: مفهوم الخوارزمية</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:100.0%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">100.0%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">27/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 12.5%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q3: نظام الثنائي (0 و 1)</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:96.3%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">96.3%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">26/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 17.1%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q4: مفهوم Scratch</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:92.6%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">92.6%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">25/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 21.8%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q5: تعريف المتغير (Variable)</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:63.0%; background:#f59e0b; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#f59e0b; font-weight:700; text-align:center;">63.0%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">17/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 0.5%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q6: دالة input() في Python</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:77.8%; background:#f59e0b; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#f59e0b; font-weight:700; text-align:center;">77.8%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">21/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 7.0%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q7: كود التكرار في Python</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:74.1%; background:#f59e0b; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#f59e0b; font-weight:700; text-align:center;">74.1%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">20/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 53.3%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q8: استخدام break في for</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:85.2%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">85.2%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">23/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 31.0%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q9: حلقة for في Python</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:81.5%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">81.5%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">22/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 31.5%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q10: تعريف الذكاء الاصطناعي (AI)</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:88.9%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">88.9%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">24/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 1.4%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q11: مثال على الذكاء الاصطناعي</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:92.6%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">92.6%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">25/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 5.1%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q12: أنواع الذاكرة</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:85.2%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">85.2%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">23/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 10.2%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q13: مفهوم المتغير (1)</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:88.9%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">88.9%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">24/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 26.4%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q14: الفرق بين HDD و SSD</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:85.2%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">85.2%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">23/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 18.5%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q15: صح/خطأ - الحاسوب يعمل بالكهرباء</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:92.6%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">92.6%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">25/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#ef4444; font-weight:700;">▼ 3.2%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q16: صح/خطأ - Python لغة برمجة</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:100.0%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">100.0%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">27/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8; font-weight:700;">– 0.0%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q17: صح/خطأ - Scratch للأطفال</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:92.6%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">92.6%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">25/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 13.4%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q18: صح/خطأ - CPU وحدة المعالجة</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:96.3%; background:#22c55e; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#22c55e; font-weight:700; text-align:center;">96.3%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">26/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 13.0%</td>
+    </tr>
+    <tr>
+        <td style="text-align:right; padding:8px 12px; font-size:13px;">Q19: صح/خطأ - الذكاء الاصطناعي يتعلم</td>
+        <td style="padding:8px 12px;">
+            <div style="background:#1e293b; border-radius:6px; overflow:hidden; height:18px; min-width:120px;">
+                <div style="width:74.1%; background:#f59e0b; height:100%; border-radius:6px;"></div>
+            </div>
+        </td>
+        <td style="padding:8px 12px; color:#f59e0b; font-weight:700; text-align:center;">74.1%</td>
+        <td style="padding:8px 12px; text-align:center; color:#94a3b8;">20/27</td>
+        <td style="padding:8px 12px; text-align:center; color:#22c55e; font-weight:700;">▲ 19.9%</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  تم إنشاء هذا التقرير تلقائياً · اختبار بعدي في البرمجة والذكاء الاصطناعي · أكتوبر 2025
+</div>
+
+<script>
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.font.family = "'Cairo', sans-serif";
+
+const distLabels = ["0-20", "21-40", "41-60", "61-80", "81-100"];
+const distValues = [0, 0, 2, 4, 21];
+const studentNames  = ["علا خميس عبدال", "دينا علاء محمو", "ايمان عبدالرسو", "اسراء فتحى احم", "حسناء محمد عبد", "أميمة محمود عب", ".", ".", "جهاد جمال محمد", "ايمان صلاح", "هيام ثابت محمو", "غاده جابر عبد ", "فاطمة محمد احم", "يسرا رمضان محم", "منال فتحي احمد", "اسماء سيد محمد", "اسماء عبدالرحي", "اسلام بكار", "هدي محمد علي", "فاطمه حمدى ناج", "دينا عادل حسن", "عفاف محمد عبد ", "صفاء سليمان", "فهده عبدالناصر", "هدي صلاح حمدان", "زينب عبدالحكم ", "إيمان عطيه على"];
+const studentScores = [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 94.7, 94.7, 94.7, 94.7, 94.7, 94.7, 94.7, 89.5, 89.5, 84.2, 84.2, 84.2, 84.2, 73.7, 73.7, 68.4, 63.2, 52.6, 47.4];
+const qLabels       = ["Q1: تعريف البرنامج (Software)", "Q2: مفهوم الخوارزمية", "Q3: نظام الثنائي (0 و 1)", "Q4: مفهوم Scratch", "Q5: تعريف المتغير (Variable)", "Q6: دالة input() في Python", "Q7: كود التكرار في Python", "Q8: استخدام break في for", "Q9: حلقة for في Python", "Q10: تعريف الذكاء الاصطناعي (AI)", "Q11: مثال على الذكاء الاصطناعي", "Q12: أنواع الذاكرة", "Q13: مفهوم المتغير (1)", "Q14: الفرق بين HDD و SSD", "Q15: صح/خطأ - الحاسوب يعمل بالكهربا...", "Q16: صح/خطأ - Python لغة برمجة", "Q17: صح/خطأ - Scratch للأطفال", "Q18: صح/خطأ - CPU وحدة المعالجة", "Q19: صح/خطأ - الذكاء الاصطناعي يتعل..."];
+const qPostValues   = [92.6, 100.0, 96.3, 92.6, 63.0, 77.8, 74.1, 85.2, 81.5, 88.9, 92.6, 85.2, 88.9, 85.2, 92.6, 100.0, 92.6, 96.3, 74.1];
+const qPreValues    = [87.5, 87.5, 79.2, 70.8, 62.5, 70.8, 20.8, 54.2, 50.0, 87.5, 87.5, 75.0, 62.5, 66.7, 95.8, 100.0, 79.2, 83.3, 54.2];
+
+// Distribution bar
+new Chart(document.getElementById('chartDist'), {
+  type: 'bar',
+  data: {
+    labels: distLabels,
+    datasets: [{
+      label: 'عدد الطلاب',
+      data: distValues,
+      backgroundColor: ['rgba(239,68,68,0.7)','rgba(239,68,68,0.5)','rgba(245,158,11,0.7)','rgba(16,185,129,0.6)','rgba(16,185,129,0.9)'],
+      borderColor: ['#ef4444','#ef4444','#f59e0b','#10b981','#10b981'],
+      borderWidth: 1.5, borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} طالب` } } },
+    scales: { y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { stepSize: 1 } }, x: { grid: { display: false } } }
+  }
+});
+
+// Donut
+new Chart(document.getElementById('chartDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['ممتاز (80%+)', 'جيد (50-79%)', 'ضعيف (<50%)'],
+    datasets: [{
+      data: [21, 5, 1],
+      backgroundColor: ['rgba(16,185,129,0.8)','rgba(245,158,11,0.8)','rgba(239,68,68,0.8)'],
+      borderColor: ['#10b981','#f59e0b','#ef4444'],
+      borderWidth: 2, hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { padding: 16, font: { size: 13 } } } }
+  }
+});
+
+// Student scores
+const scoreColors = studentScores.map(v => v >= 80 ? 'rgba(16,185,129,0.75)' : v >= 50 ? 'rgba(245,158,11,0.75)' : 'rgba(239,68,68,0.75)');
+const scoreBorders = studentScores.map(v => v >= 80 ? '#10b981' : v >= 50 ? '#f59e0b' : '#ef4444');
+new Chart(document.getElementById('chartStudents'), {
+  type: 'bar',
+  data: {
+    labels: studentNames,
+    datasets: [{
+      label: 'النسبة %',
+      data: studentScores,
+      backgroundColor: scoreColors, borderColor: scoreBorders,
+      borderWidth: 1.5, borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' } },
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 45 } }
+    }
+  }
+});
+
+// Comparison chart
+new Chart(document.getElementById('chartCompare'), {
+  type: 'bar',
+  data: {
+    labels: qLabels,
+    datasets: [
+      {
+        label: 'قبلي',
+        data: qPreValues,
+        backgroundColor: 'rgba(99,102,241,0.5)',
+        borderColor: '#6366f1', borderWidth: 1.5, borderRadius: 4,
+      },
+      {
+        label: 'بعدي',
+        data: qPostValues,
+        backgroundColor: 'rgba(16,185,129,0.65)',
+        borderColor: '#10b981', borderWidth: 1.5, borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { position: 'top', labels: { padding: 16, font: { size: 13 } } } },
+    scales: {
+      x: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+</script>
+</body>
+</html>
